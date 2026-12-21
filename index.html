@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>قمة التسوق</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background: #f8fafc; color: #0f172a; margin: 0; padding: 16px; }
+    header { background: #0f172a; color: #fff; padding: 16px; border-radius: 12px; display: flex; justify-content: space-between; align-items: center; }
+    .cart-btn { background: #e11d48; color: #fff; border: none; padding: 8px 14px; border-radius: 999px; font-weight: 700; cursor: pointer; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 14px; margin-top: 16px; }
+    .card { background: #fff; border: 1px solid #e2e8f0; border-radius: 12px; padding: 12px; }
+    .card img { width: 100%; height: 150px; object-fit: cover; border-radius: 8px; }
+    .badge { display: inline-block; font-size: 12px; padding: 2px 8px; border-radius: 999px; margin: 8px 0 4px; font-weight: 700; }
+    .physical { background: #fef2f2; color: #e11d48; }
+    .digital { background: #eff6ff; color: #2563eb; }
+    .price { font-weight: 800; margin: 6px 0 10px; }
+    .btn { width: 100%; background: #0f172a; color: #fff; border: none; padding: 10px; border-radius: 8px; font-weight: 700; cursor: pointer; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.55); align-items: flex-end; justify-content: center; }
+    .modal.open { display: flex; }
+    .box { background: #fff; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto; border-radius: 18px 18px 0 0; padding: 18px; }
+    .row { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+    input, select { width: 100%; padding: 10px; border: 1px solid #cbd5e1; border-radius: 8px; margin-bottom: 10px; box-sizing: border-box; }
+    .submit { width: 100%; background: #16a34a; color: #fff; border: none; padding: 12px; border-radius: 10px; font-weight: 800; cursor: pointer; }
+    .summary { background: #f1f5f9; padding: 10px; border-radius: 8px; margin: 10px 0; font-size: 14px; }
+  </style>
+</head>
+<body>
+  <header>
+    <strong>قمة التسوق</strong>
+    <button class="cart-btn" onclick="openCart()">السلة (<span id="count">0</span>)</button>
+  </header>
+
+  <div class="grid" id="grid"></div>
+
+  <div class="modal" id="modal">
+    <div class="box">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <strong>إتمام الطلب</strong>
+        <button onclick="closeCart()" style="border:none;background:none;font-size:22px;cursor:pointer;">&times;</button>
+      </div>
+      <div id="items"></div>
+      <div class="summary">
+        <div>المنتجات: <strong id="sub">0 د.ج</strong></div>
+        <div>التوصيل: <strong id="ship">0 د.ج</strong></div>
+        <div>المجموع: <strong id="total">0 د.ج</strong></div>
+      </div>
+      <form onsubmit="sendOrder(event)">
+        <div class="row">
+          <input id="fn" required placeholder="الاسم" />
+          <input id="ln" required placeholder="اللقب" />
+        </div>
+        <input id="phone" required placeholder="رقم الهاتف (مثال: 05XXXXXXXX)" />
+        <div class="row">
+          <select id="wilaya" onchange="calc()">
+            <option value="01" data-n="أدرار">01 - أدرار</option><option value="02" data-n="الشلف">02 - الشلف</option>
+            <option value="03" data-n="الأغواط">03 - الأغواط</option><option value="04" data-n="أم البواقي">04 - أم البواقي</option>
+            <option value="05" data-n="باتنة">05 - باتنة</option><option value="06" data-n="بجاية">06 - بجاية</option>
+            <option value="07" data-n="بسكرة">07 - بسكرة</option><option value="08" data-n="بشار">08 - بشار</option>
+            <option value="09" data-n="البليدة">09 - البليدة</option><option value="10" data-n="البويرة">10 - البويرة</option>
+            <option value="11" data-n="تمنراست">11 - تمنراست</option><option value="12" data-n="تبسة">12 - تبسة</option>
+            <option value="13" data-n="تلمسان">13 - تلمسان</option><option value="14" data-n="تيارت">14 - تيارت</option>
+            <option value="15" data-n="تيزي وزو">15 - تيزي وزو</option><option value="16" data-n="الجزائر">16 - الجزائر</option>
+            <option value="17" data-n="الجلفة">17 - الجلفة</option><option value="18" data-n="جيجل">18 - جيجل</option>
+            <option value="19" data-n="سطيف">19 - سطيف</option><option value="20" data-n="سعيدة">20 - سعيدة</option>
+            <option value="21" data-n="سكيكدة">21 - سكيكدة</option><option value="22" data-n="سيدي بلعباس">22 - سيدي بلعباس</option>
+            <option value="23" data-n="عنابة">23 - عنابة</option><option value="24" data-n="قالمة">24 - قالمة</option>
+            <option value="25" data-n="قسنطينة">25 - قسنطينة</option><option value="26" data-n="المدية">26 - المدية</option>
+            <option value="27" data-n="مستغانم">27 - مستغانم</option><option value="28" data-n="المسيلة">28 - المسيلة</option>
+            <option value="29" data-n="معسكر">29 - معسكر</option><option value="30" data-n="ورقلة">30 - ورقلة</option>
+            <option value="31" data-n="وهران">31 - وهران</option><option value="32" data-n="البيض">32 - البيض</option>
+            <option value="33" data-n="إليزي">33 - إليزي</option><option value="34" data-n="برج بوعريريج">34 - برج بوعريريج</option>
+            <option value="35" data-n="بومرداس">35 - بومرداس</option><option value="36" data-n="الطارف">36 - الطارف</option>
+            <option value="37" data-n="تندوف">37 - تندوف</option><option value="38" data-n="تيسمسيلت">38 - تيسمسيلت</option>
+            <option value="39" data-n="الوادي">39 - الوادي</option><option value="40" data-n="خنشلة">40 - خنشلة</option>
+            <option value="41" data-n="سوق أهراس">41 - سوق أهراس</option><option value="42" data-n="تيبازة">42 - تيبازة</option>
+            <option value="43" data-n="ميلة" selected>43 - ميلة</option><option value="44" data-n="عين الدفلى">44 - عين الدفلى</option>
+            <option value="45" data-n="النعامة">45 - النعامة</option><option value="46" data-n="عين تموشنت">46 - عين تموشنت</option>
+            <option value="47" data-n="غرداية">47 - غرداية</option><option value="48" data-n="غليزان">48 - غليزان</option>
+            <option value="49" data-n="تيميمون">49 - تيميمون</option><option value="50" data-n="برج باجي مختار">50 - برج باجي مختار</option>
+            <option value="51" data-n="أولاد جلال">51 - أولاد جلال</option><option value="52" data-n="بني عباس">52 - بني عباس</option>
+            <option value="53" data-n="عين صالح">53 - عين صالح</option><option value="54" data-n="عين قزام">54 - عين قزام</option>
+            <option value="55" data-n="تقرت">55 - تقرت</option><option value="56" data-n="جانت">56 - جانت</option>
+            <option value="57" data-n="المغير">57 - المغير</option><option value="58" data-n="المنيعة">58 - المنيعة</option>
+          </select>
+          <input id="commune" required placeholder="البلدية" />
+        </div>
+        <select id="delivery" onchange="calc()">
+          <option value="desk">توصيل إلى المكتب</option>
+          <option value="home">توصيل إلى المنزل</option>
+        </select>
+        <button class="submit" type="submit">إرسال الطلب عبر واتساب</button>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const WA = "213500000000"; // غيّر هذا الرقم لرقم واتسابك بدون +
+    const rates = {
+      "01":[950,1400],"02":[500,800],"03":[650,1050],"04":[500,800],"05":[500,800],"06":[500,800],"07":[600,950],"08":[850,1300],"09":[500,800],"10":[500,800],
+      "11":[1100,1600],"12":[550,850],"13":[550,850],"14":[550,850],"15":[500,800],"16":[450,700],"17":[650,1000],"18":[500,800],"19":[450,750],"20":[600,950],
+      "21":[500,800],"22":[550,850],"23":[500,800],"24":[500,800],"25":[450,750],"26":[550,850],"27":[550,850],"28":[550,850],"29":[550,850],"30":[750,1150],
+      "31":[550,850],"32":[750,1150],"33":[1100,1600],"34":[450,750],"35":[500,800],"36":[550,850],"37":[1000,1500],"38":[600,950],"39":[750,1150],"40":[550,850],
+      "41":[550,850],"42":[500,800],"43":[400,650],"44":[550,850],"45":[800,1200],"46":[550,850],"47":[750,1150],"48":[550,850],"49":[950,1400],"50":[1100,1600],
+      "51":[650,1000],"52":[900,1350],"53":[1050,1550],"54":[1100,1600],"55":[750,1150],"56":[1100,1600],"57":[750,1150],"58":[800,1200]
+    };
+    const products = [
+      { id:1, type:"physical", name:"مقلاة هوائية رقمية", price:12500, img:"https://images.unsplash.com/photo-1626082927389-6cd097cdc6ec?auto=format&fit=crop&w=600&q=80" },
+      { id:2, type:"digital", name:"دليل التجارة الإلكترونية (PDF)", price:1500, img:"https://images.unsplash.com/photo-1516321318423-f06f85e504b3?auto=format&fit=crop&w=600&q=80" }
+    ];
+    let cart = [];
+
+    function draw() {
+      document.getElementById("grid").innerHTML = products.map(p => `
+        <div class="card">
+          <img src="${p.img}" alt="${p.name}" />
+          <span class="badge ${p.type}">${p.type === "digital" ? "رقمي" : "مادي"}</span>
+          <div><strong>${p.name}</strong></div>
+          <div class="price">${p.price.toLocaleString()} د.ج</div>
+          <button class="btn" onclick="add(${p.id})">أضف إلى السلة</button>
+        </div>
+      `).join("");
+    }
+    function add(id) {
+      const f = cart.find(x => x.id === id);
+      if (f) f.qty++; else cart.push({ ...products.find(x => x.id === id), qty: 1 });
+      renderCart();
+    }
+    function calc() {
+      const sub = cart.reduce((s, x) => s + x.price * x.qty, 0);
+      const hasPhys = cart.some(x => x.type === "physical");
+      const w = document.getElementById("wilaya").value;
+      const d = document.getElementById("delivery").value;
+      const ship = hasPhys ? (rates[w]?.[d === "desk" ? 0 : 1] || 0) : 0;
+      document.getElementById("sub").textContent = sub.toLocaleString() + " د.ج";
+      document.getElementById("ship").textContent = ship.toLocaleString() + " د.ج";
+      document.getElementById("total").textContent = (sub + ship).toLocaleString() + " د.ج";
+      return { sub, ship, total: sub + ship, hasPhys };
+    }
+    function renderCart() {
+      document.getElementById("count").textContent = cart.reduce((s, x) => s + x.qty, 0);
+      document.getElementById("items").innerHTML = cart.length
+        ? cart.map(x => `<div style="padding:6px 0;border-bottom:1px solid #e2e8f0;">${x.name} ×${x.qty} — ${(x.price*x.qty).toLocaleString()} د.ج</div>`).join("")
+        : "<div style='color:#64748b;padding:10px 0;'>السلة فارغة</div>";
+      calc();
+    }
+    function openCart() { renderCart(); document.getElementById("modal").classList.add("open"); }
+    function closeCart() { document.getElementById("modal").classList.remove("open"); }
+    function sendOrder(e) {
+      e.preventDefault();
+      if (!cart.length) return alert("أضف منتجاً أولاً");
+      const { sub, ship, total, hasPhys } = calc();
+      const wEl = document.getElementById("wilaya");
+      const msg =
+        `طلب جديد - قمة التسوق\n` +
+        `الاسم واللقب: ${fn.value} ${ln.value}\n` +
+        `الهاتف: ${phone.value}\n` +
+        `الولاية والبلدية: ${wEl.options[wEl.selectedIndex].dataset.n} - ${commune.value}\n` +
+        `التوصيل: ${hasPhys ? (delivery.value === "desk" ? "للمكتب" : "للمنزل") : "رقمي فقط"}\n` +
+        cart.map(x => `- ${x.name} ×${x.qty}`).join("\n") +
+        `\nالمنتجات: ${sub} د.ج | التوصيل: ${ship} د.ج | المجموع: ${total} د.ج`;
+      window.open(`https://wa.me/${WA}?text=${encodeURIComponent(msg)}`, "_blank");
+    }
+    draw();
+  </script>
+</body>
+</html>
